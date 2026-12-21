@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+.next/
+out/
+build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Cricsheet downloaded & extracted datasets (large binary/JSON archives)
+data/cricsheet/archives/
+data/cricsheet/extracted/
+data/pgdata/
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage/

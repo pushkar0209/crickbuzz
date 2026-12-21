@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-21T16:07:29.635Z",
+  "attribution": {
+    "sourceName": "Cricsheet",
+    "sourceUrl": "https://cricsheet.org/",
+    "licenseName": "Open Data Commons Attribution License (ODC-By) v1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/by/1-0/",
+    "attributionText": "Match data sourced from Cricsheet (https://cricsheet.org/) under the Open Data Commons Attribution License (ODC-By v1.0)."
+  },
+  "totals": {
+    "competitions": 2,
+    "matches": 50,
+    "teams": 12,
+    "players": 242,
+    "deliveries": 12021
+  },
+  "dataQuality": {
+    "missingVenues": 0,
+    "incompleteInnings": 0,
+    "duplicateRecordsDetected": 0,
+    "invalidRecordsDetected": 0
+  },
+  "competitions": [
+    {
+      "key": "ipl",
+      "name": "Indian Premier League",
+      "format": "T20",
+      "matches": 30
+    },
+    {
+      "key": "wpl",
+      "name": "Women's Premier League",
+      "format": "T20",
+      "matches": 20
+    }
+  ],
+  "imports": [
+    {
+      "id": "cmxxgx8nf0001fvr05mt5arvk",
+      "sourceName": "Cricsheet",
+      "competitionKey": "wpl",
+      "datasetUrl": "https://cricsheet.org/downloads/wpl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 20,
+      "importedMatches": 20,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:07:15.723Z",
+      "completedAt": "2026-12-21T16:07:21.449Z"
+    },
+    {
+      "id": "cmxxgx0hv0001fvtcbgmdf9m4",
+      "sourceName": "Cricsheet",
+      "competitionKey": "ipl",
+      "datasetUrl": "https://cricsheet.org/downloads/ipl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 30,
+      "importedMatches": 30,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:07:05.155Z",
+      "completedAt": "2026-12-21T16:07:12.657Z"
+    }
+  ]
+}
