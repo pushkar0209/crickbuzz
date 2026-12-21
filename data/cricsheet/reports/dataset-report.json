@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T16:07:29.635Z",
+  "generatedAt": "2026-12-21T16:20:00.312Z",
   "attribution": {
     "sourceName": "Cricsheet",
     "sourceUrl": "https://cricsheet.org/",
@@ -8,19 +8,31 @@
     "attributionText": "Match data sourced from Cricsheet (https://cricsheet.org/) under the Open Data Commons Attribution License (ODC-By v1.0)."
   },
   "totals": {
-    "competitions": 2,
-    "matches": 50,
-    "teams": 12,
-    "players": 242,
-    "deliveries": 12021
+    "competitions": 9,
+    "matches": 230,
+    "teams": 67,
+    "players": 1047,
+    "deliveries": 101497
   },
   "dataQuality": {
     "missingVenues": 0,
     "incompleteInnings": 0,
-    "duplicateRecordsDetected": 0,
+    "duplicateRecordsDetected": 50,
     "invalidRecordsDetected": 0
   },
   "competitions": [
+    {
+      "key": "bbl",
+      "name": "Big Bash League",
+      "format": "T20",
+      "matches": 25
+    },
+    {
+      "key": "cpl",
+      "name": "Caribbean Premier League",
+      "format": "T20",
+      "matches": 25
+    },
     {
       "key": "ipl",
       "name": "Indian Premier League",
@@ -28,13 +40,193 @@
       "matches": 30
     },
     {
+      "key": "t20s_male",
+      "name": "Men's T20 Internationals",
+      "format": "T20",
+      "matches": 25
+    },
+    {
+      "key": "odis",
+      "name": "One Day Internationals",
+      "format": "ODI",
+      "matches": 25
+    },
+    {
+      "key": "psl",
+      "name": "Pakistan Super League",
+      "format": "T20",
+      "matches": 25
+    },
+    {
+      "key": "tests",
+      "name": "Test Matches",
+      "format": "TEST",
+      "matches": 25
+    },
+    {
       "key": "wpl",
       "name": "Women's Premier League",
       "format": "T20",
-      "matches": 20
+      "matches": 25
+    },
+    {
+      "key": "t20s_female",
+      "name": "Women's T20 Internationals",
+      "format": "T20",
+      "matches": 25
     }
   ],
   "imports": [
+    {
+      "id": "cmxxhd48b236ffv6otkujrx1i",
+      "sourceName": "Cricsheet",
+      "competitionKey": "cpl",
+      "datasetUrl": "https://cricsheet.org/downloads/cpl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:19:36.492Z",
+      "completedAt": "2026-12-21T16:19:44.085Z"
+    },
+    {
+      "id": "cmxxhcyh81x6mfv6oppvkfgba",
+      "sourceName": "Cricsheet",
+      "competitionKey": "psl",
+      "datasetUrl": "https://cricsheet.org/downloads/psl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:19:29.036Z",
+      "completedAt": "2026-12-21T16:19:36.474Z"
+    },
+    {
+      "id": "cmxxhcsai1rfsfv6oyace3lrt",
+      "sourceName": "Cricsheet",
+      "competitionKey": "bbl",
+      "datasetUrl": "https://cricsheet.org/downloads/bbl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:19:21.018Z",
+      "completedAt": "2026-12-21T16:19:29.018Z"
+    },
+    {
+      "id": "cmxxhcqp81q6hfv6o7v99wetw",
+      "sourceName": "Cricsheet",
+      "competitionKey": "wpl",
+      "datasetUrl": "https://cricsheet.org/downloads/wpl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 5,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 20,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:19:18.957Z",
+      "completedAt": "2026-12-21T16:19:20.999Z"
+    },
+    {
+      "id": "cmxxhc8zw0njtfv6of1ieyv54",
+      "sourceName": "Cricsheet",
+      "competitionKey": "tests",
+      "datasetUrl": "https://cricsheet.org/downloads/tests_male_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:18:56.013Z",
+      "completedAt": "2026-12-21T16:19:18.941Z"
+    },
+    {
+      "id": "cmxxhc22r0byffv6ovwa5ge1m",
+      "sourceName": "Cricsheet",
+      "competitionKey": "odis",
+      "datasetUrl": "https://cricsheet.org/downloads/odis_male_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:18:47.043Z",
+      "completedAt": "2026-12-21T16:18:55.998Z"
+    },
+    {
+      "id": "cmxxhby1f05rufv6odpf4q3gh",
+      "sourceName": "Cricsheet",
+      "competitionKey": "t20s_female",
+      "datasetUrl": "https://cricsheet.org/downloads/t20s_female_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:18:41.812Z",
+      "completedAt": "2026-12-21T16:18:47.024Z"
+    },
+    {
+      "id": "cmxxhbs6t0003fv6opf2430mz",
+      "sourceName": "Cricsheet",
+      "competitionKey": "t20s_male",
+      "datasetUrl": "https://cricsheet.org/downloads/t20s_male_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 25,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 0,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:18:34.229Z",
+      "completedAt": "2026-12-21T16:18:41.801Z"
+    },
+    {
+      "id": "cmxxhbs250001fv6o6zeih988",
+      "sourceName": "Cricsheet",
+      "competitionKey": "ipl",
+      "datasetUrl": "https://cricsheet.org/downloads/ipl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 25,
+      "importedMatches": 0,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 25,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:18:34.061Z",
+      "completedAt": "2026-12-21T16:18:34.193Z"
+    },
+    {
+      "id": "cmxxgy7sd0001fvisacz3u424",
+      "sourceName": "Cricsheet",
+      "competitionKey": "wpl",
+      "datasetUrl": "https://cricsheet.org/downloads/wpl_json.zip",
+      "status": "COMPLETED",
+      "totalFiles": 5,
+      "importedMatches": 0,
+      "skippedMatches": 0,
+      "invalidMatches": 0,
+      "duplicateMatches": 5,
+      "errorSummary": null,
+      "startedAt": "2026-12-21T16:08:01.262Z",
+      "completedAt": "2026-12-21T16:08:01.285Z"
+    },
     {
       "id": "cmxxgx8nf0001fvr05mt5arvk",
       "sourceName": "Cricsheet",

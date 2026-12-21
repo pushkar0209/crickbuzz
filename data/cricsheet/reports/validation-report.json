@@ -1,9 +1,81 @@
 {
-  "generatedAt": "2026-12-21T16:05:22.890Z",
+  "generatedAt": "2026-12-21T16:18:29.825Z",
   "summary": {
     "ipl": {
-      "totalFiles": 1243,
-      "validFiles": 1243,
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "t20s_male": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "t20s_female": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "odis": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "tests": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "wpl": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "bbl": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "psl": {
+      "totalFiles": 25,
+      "validFiles": 25,
+      "invalidFiles": 0,
+      "duplicateIds": 0,
+      "missingVenues": 0,
+      "incompleteInnings": 0,
+      "issues": []
+    },
+    "cpl": {
+      "totalFiles": 25,
+      "validFiles": 25,
       "invalidFiles": 0,
       "duplicateIds": 0,
       "missingVenues": 0,

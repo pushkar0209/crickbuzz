@@ -8,6 +8,7 @@ import healthRoutes from "./routes/health.js";
 import authRoutes from "./routes/auth.js";
 import cricketRoutes from "./routes/cricket.js";
 import preferencesRoutes from "./routes/preferences.js";
+import personalizedRoutes from "./routes/personalized.js";
 
 export function createApp() {
   const app = express();
@@ -33,6 +34,7 @@ export function createApp() {
   app.use("/api/v1/health", healthRoutes);
   app.use("/api/v1/auth", authRoutes);
   app.use("/api/v1/preferences", preferencesRoutes);
+  app.use("/api/v1/personalized", personalizedRoutes);
   app.use("/api/v1", cricketRoutes);
 
   app.use((_req, res) => {

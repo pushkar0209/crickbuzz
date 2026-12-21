@@ -2,10 +2,22 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Search, Trophy, Activity, Users, Database, ArrowRight, RefreshCw } from "lucide-react";
+import {
+  Search,
+  Trophy,
+  Activity,
+  Users,
+  Database,
+  ArrowRight,
+  RefreshCw,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/components/Providers";
 
 interface Competition {
   id: string;
@@ -61,8 +73,11 @@ interface DatasetStatus {
 }
 
 export default function HomePage() {
+  const { user, accessToken } = useAuth();
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [matches, setMatches] = useState<MatchItem[]>([]);
+  const [recommended, setRecommended] = useState<MatchItem[]>([]);
+  const [isPersonalized, setIsPersonalized] = useState(false);
   const [topBatters, setTopBatters] = useState<PlayerLeader[]>([]);
   const [topBowlers, setTopBowlers] = useState<PlayerLeader[]>([]);
   const [datasetStatus, setDatasetStatus] = useState<DatasetStatus | null>(null);
@@ -70,6 +85,8 @@ export default function HomePage() {
   const [format, setFormat] = useState<string>("");
   const [competition, setCompetition] = useState<string>("");
   const [search, setSearch] = useState<string>("");
+  const [page, setPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,16 +95,18 @@ export default function HomePage() {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ limit: "12" });
+      const params = new URLSearchParams({ limit: "12", page: String(page) });
       if (format) params.set("format", format);
       if (competition) params.set("competition", competition);
       if (search.trim()) params.set("q", search.trim());
 
       const leaderFormat = format || "T20";
 
-      const [compRes, matchRes, batRes, bowlRes, statusRes] = await Promise.all([
+      const [compRes, matchRes, batRes, bowlRes, statusRes, feedRes] = await Promise.all([
         apiFetch<{ competitions: Competition[] }>("/api/v1/competitions"),
-        apiFetch<{ matches: MatchItem[] }>(`/api/v1/matches?${params.toString()}`),
+        apiFetch<{ matches: MatchItem[]; pagination: { totalPages: number } }>(
+          `/api/v1/matches?${params.toString()}`
+        ),
         apiFetch<{ players: PlayerLeader[] }>(
           `/api/v1/players?format=${leaderFormat}&sortBy=runs`
         ),
@@ -95,19 +114,26 @@ export default function HomePage() {
           `/api/v1/players?format=${leaderFormat}&sortBy=wickets`
         ),
         apiFetch<DatasetStatus>("/api/v1/dataset/status"),
+        apiFetch<{ personalized: boolean; recommendedMatches: MatchItem[] }>(
+          "/api/v1/personalized/feed",
+          { token: accessToken }
+        ),
       ]);
 
       setCompetitions(compRes.competitions);
       setMatches(matchRes.matches);
+      setTotalPages(Math.max(1, matchRes.pagination.totalPages));
       setTopBatters(batRes.players.slice(0, 5));
       setTopBowlers(bowlRes.players.slice(0, 5));
       setDatasetStatus(statusRes);
+      setIsPersonalized(feedRes.personalized);
+      setRecommended(feedRes.recommendedMatches.slice(0, 3));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load cricket data");
     } finally {
       setLoading(false);
     }
-  }, [format, competition, search]);
+  }, [format, competition, search, page, accessToken]);
 
   useEffect(() => {
     loadDashboard();
@@ -190,6 +216,40 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Personalized Feed Strip */}
+        {user && isPersonalized && recommended.length > 0 && (
+          <section className="mt-6">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                <Sparkles className="h-4 w-4" /> For You (Favorites)
+              </h2>
+              <Link href="/onboarding" className="text-xs underline" style={{ color: "var(--text-muted)" }}>
+                Edit preferences
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {recommended.map((m) => (
+                <Link
+                  key={m.id}
+                  href={`/matches/${m.id}`}
+                  className="rounded-xl border p-3.5 transition hover:-translate-y-0.5"
+                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+                >
+                  <div className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+                    {m.competition.shortName}
+                  </div>
+                  <div className="mt-1 font-bold text-sm">
+                    {m.teamA.shortName} vs {m.teamB.shortName}
+                  </div>
+                  <div className="mt-1 truncate text-xs" style={{ color: "var(--gold)" }}>
+                    {m.outcomeText}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Search & Filters */}
         <section className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
@@ -200,7 +260,10 @@ export default function HomePage() {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search teams, venues, or competitions..."
               aria-label="Search matches"
               className="w-full rounded-xl border py-2.5 pl-10 pr-4 text-sm outline-none focus:ring-2"
@@ -216,12 +279,14 @@ export default function HomePage() {
               <button
                 key={fmt || "ALL"}
                 type="button"
-                onClick={() => setFormat(fmt)}
+                onClick={() => {
+                  setFormat(fmt);
+                  setPage(1);
+                }}
                 className="rounded-xl border px-3.5 py-2 text-xs font-semibold transition"
                 style={{
                   borderColor: format === fmt ? "var(--accent)" : "var(--border)",
-                  backgroundColor:
-                    format === fmt ? "var(--accent)" : "var(--surface)",
+                  backgroundColor: format === fmt ? "var(--accent)" : "var(--surface)",
                   color: format === fmt ? "#ffffff" : "var(--text)",
                 }}
               >
@@ -231,7 +296,10 @@ export default function HomePage() {
 
             <select
               value={competition}
-              onChange={(e) => setCompetition(e.target.value)}
+              onChange={(e) => {
+                setCompetition(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filter by competition"
               className="rounded-xl border px-3 py-2 text-xs font-medium outline-none"
               style={{
@@ -277,7 +345,7 @@ export default function HomePage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold tracking-tight">Recent &amp; Historical Matches</h2>
               <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Showing {matches.length} matches
+                Page {page} of {totalPages}
               </span>
             </div>
 
@@ -308,69 +376,98 @@ export default function HomePage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {matches.map((m) => {
-                  const innA = m.innings.find((i) => i.battingTeamId === m.teamA.id);
-                  const innB = m.innings.find((i) => i.battingTeamId === m.teamB.id);
-                  return (
-                    <Link
-                      key={m.id}
-                      href={`/matches/${m.id}`}
-                      className="group flex flex-col justify-between rounded-2xl border p-4 transition hover:-translate-y-0.5"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                      }}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span
-                            className="rounded-md px-2 py-0.5 font-semibold"
-                            style={{
-                              backgroundColor: "var(--surface-muted)",
-                              color: "var(--accent)",
-                            }}
-                          >
-                            {m.competition.shortName}
-                          </span>
-                          <span style={{ color: "var(--text-muted)" }}>
-                            {new Date(m.startDate).toLocaleDateString()}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">{m.teamA.name}</span>
-                            <span className="font-mono text-sm font-bold tabular-nums">
-                              {innA
-                                ? `${innA.totalRuns}/${innA.totalWickets} (${innA.totalOvers})`
-                                : "—"}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">{m.teamB.name}</span>
-                            <span className="font-mono text-sm font-bold tabular-nums">
-                              {innB
-                                ? `${innB.totalRuns}/${innB.totalWickets} (${innB.totalOvers})`
-                                : "—"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        className="mt-4 flex items-center justify-between border-t pt-3 text-xs"
-                        style={{ borderColor: "var(--border)" }}
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {matches.map((m) => {
+                    const innA = m.innings.find((i) => i.battingTeamId === m.teamA.id);
+                    const innB = m.innings.find((i) => i.battingTeamId === m.teamB.id);
+                    return (
+                      <Link
+                        key={m.id}
+                        href={`/matches/${m.id}`}
+                        className="group flex flex-col justify-between rounded-2xl border p-4 transition hover:-translate-y-0.5"
+                        style={{
+                          backgroundColor: "var(--surface)",
+                          borderColor: "var(--border)",
+                        }}
                       >
-                        <span className="truncate pr-2 font-medium" style={{ color: "var(--gold)" }}>
-                          {m.outcomeText ?? m.status}
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition group-hover:translate-x-0.5" />
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className="rounded-md px-2 py-0.5 font-semibold"
+                              style={{
+                                backgroundColor: "var(--surface-muted)",
+                                color: "var(--accent)",
+                              }}
+                            >
+                              {m.competition.shortName}
+                            </span>
+                            <span style={{ color: "var(--text-muted)" }}>
+                              {new Date(m.startDate).toLocaleDateString()}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold">{m.teamA.name}</span>
+                              <span className="font-mono text-sm font-bold tabular-nums">
+                                {innA
+                                  ? `${innA.totalRuns}/${innA.totalWickets} (${innA.totalOvers})`
+                                  : "—"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold">{m.teamB.name}</span>
+                              <span className="font-mono text-sm font-bold tabular-nums">
+                                {innB
+                                  ? `${innB.totalRuns}/${innB.totalWickets} (${innB.totalOvers})`
+                                  : "—"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div
+                          className="mt-4 flex items-center justify-between border-t pt-3 text-xs"
+                          style={{ borderColor: "var(--border)" }}
+                        >
+                          <span className="truncate pr-2 font-medium" style={{ color: "var(--gold)" }}>
+                            {m.outcomeText ?? m.status}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 transition group-hover:translate-x-0.5" />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                      style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                    </button>
+                    <span className="text-xs font-mono">
+                      {page} / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                      style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+                    >
+                      Next <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -393,9 +490,10 @@ export default function HomePage() {
                   </p>
                 ) : (
                   topBatters.map((p, idx) => (
-                    <div
+                    <Link
                       key={p.id}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+                      href={`/players/${p.id}`}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm transition hover:opacity-80"
                       style={{ backgroundColor: "var(--surface-muted)" }}
                     >
                       <div className="flex items-center gap-2.5 truncate">
@@ -410,7 +508,7 @@ export default function HomePage() {
                           (SR {p.stat.strikeRate ?? "—"})
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   ))
                 )}
               </div>
@@ -433,9 +531,10 @@ export default function HomePage() {
                   </p>
                 ) : (
                   topBowlers.map((p, idx) => (
-                    <div
+                    <Link
                       key={p.id}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+                      href={`/players/${p.id}`}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm transition hover:opacity-80"
                       style={{ backgroundColor: "var(--surface-muted)" }}
                     >
                       <div className="flex items-center gap-2.5 truncate">
@@ -450,7 +549,7 @@ export default function HomePage() {
                           (Econ {p.stat.economyRate ?? "—"})
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   ))
                 )}
               </div>

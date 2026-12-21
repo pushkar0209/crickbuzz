@@ -47,6 +47,8 @@ router.get("/matches", async (req, res, next) => {
       where.OR = [
         { teamA: { slug: query.team } },
         { teamB: { slug: query.team } },
+        { teamA: { id: query.team } },
+        { teamB: { id: query.team } },
         { teamA: { name: { contains: query.team, mode: "insensitive" } } },
         { teamB: { name: { contains: query.team, mode: "insensitive" } } },
       ];
@@ -57,6 +59,7 @@ router.get("/matches", async (req, res, next) => {
         { teamB: { name: { contains: query.q, mode: "insensitive" } } },
         { competition: { name: { contains: query.q, mode: "insensitive" } } },
         { venue: { name: { contains: query.q, mode: "insensitive" } } },
+        { venue: { city: { contains: query.q, mode: "insensitive" } } },
       ];
     }
 
@@ -131,6 +134,16 @@ router.get("/matches/:id", async (req, res, next) => {
               orderBy: { wicketNo: "asc" },
               include: { playerOut: { select: { id: true, name: true } } },
             },
+            deliveries: {
+              orderBy: { sequenceNo: "asc" },
+              select: {
+                overNumber: true,
+                totalRuns: true,
+                isWicket: true,
+                isFour: true,
+                isSix: true,
+              },
+            },
           },
         },
       },
@@ -140,7 +153,40 @@ router.get("/matches/:id", async (req, res, next) => {
       throw new AppError(404, "MATCH_NOT_FOUND", "Match not found");
     }
 
-    res.json({ match });
+    const enrichedInnings = match.innings.map(({ deliveries, ...inn }) => {
+      const overMap = new Map<
+        number,
+        { over: number; runs: number; wickets: number; fours: number; sixes: number; cumulativeRuns: number }
+      >();
+      let runningTotal = 0;
+      for (const d of deliveries) {
+        runningTotal += d.totalRuns;
+        let entry = overMap.get(d.overNumber);
+        if (!entry) {
+          entry = {
+            over: d.overNumber + 1,
+            runs: 0,
+            wickets: 0,
+            fours: 0,
+            sixes: 0,
+            cumulativeRuns: runningTotal,
+          };
+          overMap.set(d.overNumber, entry);
+        }
+        entry.runs += d.totalRuns;
+        if (d.isWicket) entry.wickets += 1;
+        if (d.isFour) entry.fours += 1;
+        if (d.isSix) entry.sixes += 1;
+        entry.cumulativeRuns = runningTotal;
+      }
+
+      return {
+        ...inn,
+        overSummaries: Array.from(overMap.values()),
+      };
+    });
+
+    res.json({ match: { ...match, innings: enrichedInnings } });
   } catch (err) {
     next(err);
   }
@@ -152,12 +198,44 @@ router.get("/teams", async (req, res, next) => {
     const teams = await prisma.team.findMany({
       where: q ? { name: { contains: q, mode: "insensitive" } } : undefined,
       orderBy: { name: "asc" },
-      take: 50,
+      take: 100,
       include: {
         stats: true,
       },
     });
     res.json({ teams });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/teams/:id", async (req, res, next) => {
+  try {
+    const team = await prisma.team.findUnique({
+      where: { id: req.params.id },
+      include: { stats: true },
+    });
+    if (!team) {
+      throw new AppError(404, "TEAM_NOT_FOUND", "Team not found");
+    }
+
+    const recentMatches = await prisma.match.findMany({
+      where: { OR: [{ teamAId: team.id }, { teamBId: team.id }] },
+      orderBy: { startDate: "desc" },
+      take: 12,
+      include: {
+        competition: { select: { id: true, key: true, name: true, shortName: true } },
+        teamA: { select: { id: true, name: true, shortName: true } },
+        teamB: { select: { id: true, name: true, shortName: true } },
+        winnerTeam: { select: { id: true, name: true } },
+        innings: {
+          orderBy: { inningsNumber: "asc" },
+          select: { battingTeamId: true, totalRuns: true, totalWickets: true, totalOvers: true },
+        },
+      },
+    });
+
+    res.json({ team, recentMatches });
   } catch (err) {
     next(err);
   }
@@ -173,7 +251,7 @@ router.get("/players", async (req, res, next) => {
       const stats = await prisma.playerStat.findMany({
         where: { format: format as "T20" | "ODI" | "TEST" },
         orderBy: sortBy === "wickets" ? { wickets: "desc" } : { runs: "desc" },
-        take: 25,
+        take: 30,
         include: {
           player: { select: { id: true, name: true, slug: true, cricsheetId: true } },
         },
@@ -185,7 +263,7 @@ router.get("/players", async (req, res, next) => {
     const players = await prisma.player.findMany({
       where: q ? { name: { contains: q, mode: "insensitive" } } : undefined,
       orderBy: { name: "asc" },
-      take: 30,
+      take: 50,
       include: {
         stats: true,
       },
@@ -205,7 +283,98 @@ router.get("/players/:id", async (req, res, next) => {
     if (!player) {
       throw new AppError(404, "PLAYER_NOT_FOUND", "Player not found");
     }
-    res.json({ player });
+
+    const [recentBatting, recentBowling] = await Promise.all([
+      prisma.battingScorecard.findMany({
+        where: { playerId: player.id },
+        orderBy: { match: { startDate: "desc" } },
+        take: 10,
+        include: {
+          match: {
+            select: {
+              id: true,
+              format: true,
+              startDate: true,
+              teamA: { select: { shortName: true } },
+              teamB: { select: { shortName: true } },
+              competition: { select: { shortName: true } },
+            },
+          },
+        },
+      }),
+      prisma.bowlingScorecard.findMany({
+        where: { playerId: player.id },
+        orderBy: { match: { startDate: "desc" } },
+        take: 10,
+        include: {
+          match: {
+            select: {
+              id: true,
+              format: true,
+              startDate: true,
+              teamA: { select: { shortName: true } },
+              teamB: { select: { shortName: true } },
+              competition: { select: { shortName: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    res.json({ player, recentBatting, recentBowling });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/search", async (req, res, next) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (q.length < 2) {
+      res.json({ teams: [], players: [], competitions: [], matches: [] });
+      return;
+    }
+
+    const [teams, players, competitions, matches] = await Promise.all([
+      prisma.team.findMany({
+        where: { name: { contains: q, mode: "insensitive" } },
+        take: 6,
+        select: { id: true, name: true, shortName: true, slug: true },
+      }),
+      prisma.player.findMany({
+        where: { name: { contains: q, mode: "insensitive" } },
+        take: 8,
+        select: { id: true, name: true, slug: true },
+      }),
+      prisma.competition.findMany({
+        where: {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { shortName: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        take: 6,
+        select: { id: true, key: true, name: true, shortName: true, format: true },
+      }),
+      prisma.match.findMany({
+        where: {
+          OR: [
+            { teamA: { name: { contains: q, mode: "insensitive" } } },
+            { teamB: { name: { contains: q, mode: "insensitive" } } },
+            { venue: { name: { contains: q, mode: "insensitive" } } },
+          ],
+        },
+        orderBy: { startDate: "desc" },
+        take: 6,
+        include: {
+          teamA: { select: { shortName: true, name: true } },
+          teamB: { select: { shortName: true, name: true } },
+          competition: { select: { shortName: true } },
+        },
+      }),
+    ]);
+
+    res.json({ teams, players, competitions, matches });
   } catch (err) {
     next(err);
   }
@@ -241,6 +410,66 @@ router.get("/dataset/status", async (_req, res, next) => {
         deliveries: deliveriesCount,
       },
       latestImports,
+      attribution: CRICSHEET_ATTRIBUTION,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/dataset/quality", async (_req, res, next) => {
+  try {
+    const [
+      competitions,
+      totalMatches,
+      missingVenues,
+      incompleteInnings,
+      totalPlayers,
+      totalTeams,
+      totalDeliveries,
+      imports,
+    ] = await Promise.all([
+      prisma.competition.findMany({
+        include: { _count: { select: { matches: true } } },
+        orderBy: { name: "asc" },
+      }),
+      prisma.match.count(),
+      prisma.match.count({ where: { venueId: null } }),
+      prisma.match.count({ where: { isComplete: false } }),
+      prisma.player.count(),
+      prisma.team.count(),
+      prisma.delivery.count(),
+      prisma.datasetImport.findMany({
+        orderBy: { startedAt: "desc" },
+        take: 25,
+      }),
+    ]);
+
+    res.json({
+      totals: {
+        competitions: competitions.length,
+        matches: totalMatches,
+        teams: totalTeams,
+        players: totalPlayers,
+        deliveries: totalDeliveries,
+      },
+      dataQuality: {
+        validMatches: totalMatches,
+        missingVenues,
+        incompleteInnings,
+        duplicateRecordsSkipped: imports.reduce((acc, i) => acc + i.duplicateMatches, 0),
+        invalidRecordsSkipped: imports.reduce((acc, i) => acc + i.invalidMatches, 0),
+      },
+      competitions: competitions.map((c) => ({
+        id: c.id,
+        key: c.key,
+        name: c.name,
+        shortName: c.shortName,
+        format: c.format,
+        gender: c.gender,
+        matches: c._count.matches,
+      })),
+      imports,
       attribution: CRICSHEET_ATTRIBUTION,
     });
   } catch (err) {
