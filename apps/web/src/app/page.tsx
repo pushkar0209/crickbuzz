@@ -18,6 +18,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/components/Providers";
+import { useLiveMatch } from "@/hooks/useLiveMatch";
 
 interface Competition {
   id: string;
@@ -74,6 +75,7 @@ interface DatasetStatus {
 
 export default function HomePage() {
   const { user, accessToken } = useAuth();
+  const { state: liveState } = useLiveMatch();
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [recommended, setRecommended] = useState<MatchItem[]>([]);
@@ -215,6 +217,52 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Live Demo Match Banner */}
+        {liveState && liveState.innings[liveState.currentInningsIndex] && (
+          <Link
+            href="/live"
+            className="mt-6 flex flex-col gap-3 rounded-2xl border p-5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between"
+            style={{
+              backgroundColor: "color-mix(in srgb, var(--accent) 10%, var(--surface))",
+              borderColor: "var(--accent)",
+            }}
+          >
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
+                Live Match Centre • {liveState.format}
+              </div>
+              <div className="mt-1 text-lg font-extrabold">
+                {liveState.teamA.name} vs {liveState.teamB.name}
+              </div>
+              <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                {liveState.outcomeText ?? "Live ball-by-ball updates via WebSocket"}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="text-right font-mono">
+                <div className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
+                  {liveState.innings[liveState.currentInningsIndex].battingTeamName}
+                </div>
+                <div className="text-2xl font-black tabular-nums">
+                  {liveState.innings[liveState.currentInningsIndex].runs}/
+                  {liveState.innings[liveState.currentInningsIndex].wickets}{" "}
+                  <span className="text-sm font-normal">
+                    ({liveState.innings[liveState.currentInningsIndex].oversText} ov)
+                  </span>
+                </div>
+              </div>
+              <span
+                className="rounded-xl px-4 py-2 text-xs font-bold text-white"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Watch Live
+              </span>
+            </div>
+          </Link>
+        )}
 
         {/* Personalized Feed Strip */}
         {user && isPersonalized && recommended.length > 0 && (

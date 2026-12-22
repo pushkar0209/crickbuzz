@@ -56,6 +56,7 @@ export function Navbar() {
 
   const navLinks = [
     { href: "/", label: "Matches" },
+    { href: "/live", label: "Live" },
     { href: "/teams", label: "Teams" },
     { href: "/players", label: "Players" },
     { href: "/data-quality", label: "Data Quality" },

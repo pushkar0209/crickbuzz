@@ -7,3 +7,11 @@
 - Downloaded, extracted, validated, and imported all 9 priority Cricsheet competitions (IPL, Men's & Women's T20Is, ODIs, Test matches, WPL, BBL, PSL, CPL) — 230 matches, 67 teams, 1,047 players, 101,497 deliveries, 1,122 PlayerStat records, and 71 TeamStat records.
 - Built Next.js Krikbuzz Live platform (`apps/web`) with Global Quick Search, Personalized Onboarding (`/onboarding`), Teams Directory & Profiles (`/teams`, `/teams/[id]`), Players Directory & Career Stats (`/players`, `/players/[id]`), Dataset Quality & Provenance Explorer (`/data-quality`), and Match Scorecard with Extras, Fall of Wickets, and Over-by-Over Run Progression (`/matches/[id]`).
 - Verified 10/10 API integration tests, full TypeScript checks, Next.js production build, and live API + Web servers.
+
+## 2026-12-22 — Scoring Engine, Provider Layer, Demo Simulator, WebSocket Replay & Live Match Centre
+- Built deterministic cricket scoring engine (`apps/api/src/modules/scoring/engine.ts`) handling wides, no-balls, byes, leg-byes, strike rotation, maiden overs, wickets, fall of wickets, over summaries, innings transitions, and statistical win-probability estimates.
+- Implemented provider-independent cricket integration layer (`apps/api/src/integrations/cricket/`) with Cricsheet, Sportmonks, and Entity Sport adapters, normalizers, freshness/retry guards, and health monitoring (`/api/v1/providers/health`).
+- Built continuous `DemoSimulator` (`apps/api/src/modules/simulator/DemoSimulator.ts`) replaying real historical Cricsheet T20 deliveries in real time with `/api/v1/simulator/*` controls.
+- Upgraded `/ws` (`apps/api/src/ws/hub.ts`) with room subscriptions and monotonic `lastSequenceNo` sequence replay (`REPLAY_COMPLETE`).
+- Built Next.js Live Match Centre (`/live`), `useLiveMatch` WebSocket hook with auto-reconnect/replay, non-blocking boundary/wicket celebrations, and Home Dashboard live scoreboard banner.
+- Verified 14/14 tests (`scoring.test.ts`, `ws.test.ts`, `api.test.ts`), `tsc --noEmit`, and `next build` (11/11 routes).
