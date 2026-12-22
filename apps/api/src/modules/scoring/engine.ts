@@ -40,6 +40,9 @@ export function createInitialInnings(
     currentOverRuns: 0,
     currentOverLegalBalls: 0,
     currentOverBowlerId: null,
+    dotBalls: 0,
+    foursCount: 0,
+    sixesCount: 0,
     batters: {},
     battingOrder: [],
     bowlers: {},
@@ -205,8 +208,17 @@ export function applyBallEvent(
   if (wides === 0) {
     batter.balls += 1;
   }
-  if (ball.batterRuns === 4) batter.fours += 1;
-  if (ball.batterRuns === 6) batter.sixes += 1;
+  if (ball.batterRuns === 4) {
+    batter.fours += 1;
+    inn.foursCount += 1;
+  }
+  if (ball.batterRuns === 6) {
+    batter.sixes += 1;
+    inn.sixesCount += 1;
+  }
+  if (totalRunsThisBall === 0 && isLegal) {
+    inn.dotBalls += 1;
+  }
   batter.strikeRate = batter.balls > 0 ? Number(((batter.runs / batter.balls) * 100).toFixed(2)) : 0;
 
   const bowlerRunsThisBall = ball.batterRuns + wides + noballs;
@@ -264,12 +276,17 @@ export function applyBallEvent(
       bowler.maidens += 1;
     }
     const oversCompleted = Math.floor(inn.legalBalls / bpo);
+    const overWickets = inn.fallOfWickets.filter(
+      (w) => w.overText.startsWith(`${oversCompleted - 1}.`) || w.overText === `${oversCompleted}.0`
+    ).length;
+    const momentumScore = inn.currentOverRuns - 7 - overWickets * 8;
     inn.overSummaries.push({
       over: oversCompleted,
       runs: inn.currentOverRuns,
-      wickets: inn.fallOfWickets.filter((w) => w.overText.startsWith(`${oversCompleted - 1}.`) || w.overText === `${oversCompleted}.0`).length,
+      wickets: overWickets,
       cumulativeRuns: inn.runs,
       runRate: Number((inn.runs / oversCompleted).toFixed(2)),
+      momentumScore,
     });
     inn.currentOverRuns = 0;
     inn.currentOverLegalBalls = 0;

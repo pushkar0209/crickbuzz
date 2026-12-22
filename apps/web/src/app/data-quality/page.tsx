@@ -48,13 +48,28 @@ interface DatasetQualityResponse {
   };
 }
 
+interface ProviderHealth {
+  provider: string;
+  configured: boolean;
+  healthy: boolean;
+  mode: string;
+  message: string;
+}
+
 export default function DataQualityPage() {
   const [data, setData] = useState<DatasetQualityResponse | null>(null);
+  const [providers, setProviders] = useState<ProviderHealth[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch<DatasetQualityResponse>("/api/v1/dataset/quality")
-      .then(setData)
+    Promise.all([
+      apiFetch<DatasetQualityResponse>("/api/v1/dataset/quality"),
+      apiFetch<{ providers: ProviderHealth[] }>("/api/v1/providers/health"),
+    ])
+      .then(([dq, pr]) => {
+        setData(dq);
+        setProviders(pr.providers);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -165,6 +180,39 @@ export default function DataQualityPage() {
                 </div>
               </section>
             </div>
+
+            <section
+              className="rounded-2xl border p-5"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                <ShieldCheck className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                Cricket Data Providers Health
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {providers.map((p) => (
+                  <div
+                    key={p.provider}
+                    className="rounded-xl border p-3.5 text-xs"
+                    style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-muted)" }}
+                  >
+                    <div className="flex items-center justify-between font-bold uppercase">
+                      <span>{p.provider}</span>
+                      <span
+                        style={{
+                          color: p.healthy ? "var(--accent)" : "var(--gold)",
+                        }}
+                      >
+                        {p.mode}
+                      </span>
+                    </div>
+                    <p className="mt-1.5" style={{ color: "var(--text-muted)" }}>
+                      {p.message}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
 
             <section
               className="overflow-x-auto rounded-2xl border p-5"

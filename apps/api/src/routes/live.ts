@@ -42,9 +42,13 @@ router.post("/simulator/pause", (_req, res) => {
   res.json({ simulator: demoSimulator.getStatus() });
 });
 
-router.post("/simulator/reset", async (_req, res, next) => {
+router.post("/simulator/reset", async (req, res, next) => {
   try {
-    await demoSimulator.reset();
+    const body = z
+      .object({ competitionKey: z.string().optional() })
+      .optional()
+      .parse(req.body);
+    await demoSimulator.reset(body?.competitionKey);
     res.json({ simulator: demoSimulator.getStatus() });
   } catch (err) {
     next(err);

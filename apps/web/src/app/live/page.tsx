@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Play, Pause, SkipForward, RotateCcw, Radio, Zap } from "lucide-react";
+import { Play, Pause, SkipForward, RotateCcw, Radio, Zap, Share2, Check } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLiveMatch } from "@/hooks/useLiveMatch";
@@ -19,6 +19,8 @@ export default function LiveMatchCentrePage() {
   const { state, wsStatus, celebration, replayedCount } = useLiveMatch();
   const [simStatus, setSimStatus] = useState<SimulatorStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [simComp, setSimComp] = useState<string>("ipl");
 
   const refreshSimStatus = () => {
     apiFetch<{ simulator: SimulatorStatus }>("/api/v1/simulator/status")
@@ -45,6 +47,14 @@ export default function LiveMatchCentrePage() {
     }
   }
 
+  async function handleShare() {
+    if (!state || !inn) return;
+    const text = `${state.teamA.shortName} vs ${state.teamB.shortName} (${state.format}) — ${inn.battingTeamName}: ${inn.runs}/${inn.wickets} (${inn.oversText} ov) on Krikbuzz Live!`;
+    await navigator.clipboard?.writeText(`${text} ${window.location.href}`).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   const inn = state?.innings[state.currentInningsIndex];
   const striker = inn && state?.strikerId ? inn.batters[state.strikerId] : undefined;
   const nonStriker = inn && state?.nonStrikerId ? inn.batters[state.nonStrikerId] : undefined;
@@ -66,9 +76,30 @@ export default function LiveMatchCentrePage() {
       ? ((runsNeeded / ballsLeft) * (state?.ballsPerOver ?? 6)).toFixed(2)
       : null;
 
+  const boundaryRuns = inn ? inn.foursCount * 4 + inn.sixesCount * 6 : 0;
+  const boundaryPct = inn && inn.runs > 0 ? Math.round((boundaryRuns / inn.runs) * 100) : 0;
+  const dotBallPct = inn && inn.legalBalls > 0 ? Math.round((inn.dotBalls / inn.legalBalls) * 100) : 0;
+
   const maxOverRuns = inn?.overSummaries?.length
     ? Math.max(...inn.overSummaries.map((o) => o.runs), 1)
     : 1;
+
+  // Build SVG Cumulative Run Worm coordinates
+  const inn1Overs = state?.innings[0]?.overSummaries ?? [];
+  const inn2Overs = state?.innings[1]?.overSummaries ?? [];
+  const maxCumRuns = Math.max(
+    10,
+    inn1Overs[inn1Overs.length - 1]?.cumulativeRuns ?? 0,
+    inn2Overs[inn2Overs.length - 1]?.cumulativeRuns ?? 0
+  );
+  const toWormPoints = (overs: typeof inn1Overs) =>
+    overs
+      .map((o) => {
+        const x = (o.over / Math.max(1, state?.oversLimit ?? 20)) * 560 + 20;
+        const y = 130 - (o.cumulativeRuns / maxCumRuns) * 110;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -76,8 +107,8 @@ export default function LiveMatchCentrePage() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 space-y-6">
         {/* Top Bar: WS Status + Simulator Controls */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
               style={{
@@ -97,13 +128,27 @@ export default function LiveMatchCentrePage() {
               </span>
             )}
             {simStatus?.sourceMatchLabel && (
-              <span className="hidden md:inline text-xs" style={{ color: "var(--text-muted)" }}>
-                Simulating: {simStatus.sourceMatchLabel}
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                Simulating: <strong>{simStatus.sourceMatchLabel}</strong>
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={simComp}
+              onChange={(e) => setSimComp(e.target.value)}
+              aria-label="Select competition to simulate"
+              className="rounded-xl border px-2.5 py-1.5 text-xs font-medium"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              <option value="ipl">IPL</option>
+              <option value="t20s_male">Men&apos;s T20I</option>
+              <option value="bbl">Big Bash (BBL)</option>
+              <option value="psl">PSL</option>
+              <option value="cpl">CPL</option>
+              <option value="wpl">WPL</option>
+            </select>
             <button
               type="button"
               disabled={busy}
@@ -126,11 +171,11 @@ export default function LiveMatchCentrePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => simAction("reset")}
+              onClick={() => simAction("reset", { competitionKey: simComp })}
               className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> New Match
+              <RotateCcw className="h-3.5 w-3.5" /> Switch Match
             </button>
             <select
               value={simStatus?.intervalMs ?? 2000}
@@ -143,6 +188,15 @@ export default function LiveMatchCentrePage() {
               <option value={2000}>Normal (2s)</option>
               <option value={4000}>Slow (4s)</option>
             </select>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              {copied ? <Check className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> : <Share2 className="h-3.5 w-3.5" />}
+              {copied ? "Copied" : "Share"}
+            </button>
           </div>
         </div>
 
@@ -220,9 +274,29 @@ export default function LiveMatchCentrePage() {
                 </div>
               </div>
 
+              {/* Match Analytics Telemetry Bar */}
+              <div className="mt-5 grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4 text-xs" style={{ borderColor: "var(--border)" }}>
+                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: "var(--surface-muted)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>Boundaries: </span>
+                  <strong className="font-mono">{inn.foursCount}×4, {inn.sixesCount}×6</strong>
+                </div>
+                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: "var(--surface-muted)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>Boundary %: </span>
+                  <strong className="font-mono">{boundaryPct}%</strong>
+                </div>
+                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: "var(--surface-muted)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>Dot Ball %: </span>
+                  <strong className="font-mono">{dotBallPct}%</strong>
+                </div>
+                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: "var(--surface-muted)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>Extras: </span>
+                  <strong className="font-mono">{inn.extras.total}</strong>
+                </div>
+              </div>
+
               {/* Statistical Win Probability */}
               {state.winProbability && (
-                <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--border)" }}>
+                <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--border)" }}>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
                     <span className="font-semibold">
                       {state.winProbability.teamAName}: {state.winProbability.teamAProb}%
@@ -353,40 +427,93 @@ export default function LiveMatchCentrePage() {
               </div>
             </div>
 
-            {/* Over Summaries Chart */}
-            {inn.overSummaries.length > 0 && (
-              <section
-                className="rounded-2xl border p-5"
-                style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
-              >
-                <h2 className="mb-4 text-sm font-bold uppercase tracking-wider">
-                  Over-by-Over Run Progression
-                </h2>
-                <div className="flex items-end gap-1.5 overflow-x-auto pb-2" style={{ minHeight: 120 }}>
-                  {inn.overSummaries.map((ov) => {
-                    const pct = Math.max(10, Math.round((ov.runs / maxOverRuns) * 100));
-                    return (
-                      <div key={ov.over} className="flex min-w-[26px] flex-1 flex-col items-center gap-1">
-                        <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>
-                          {ov.runs}
+            {/* Run-Rate Worm & Match Momentum Charts */}
+            {(inn1Overs.length > 0 || inn.overSummaries.length > 0) && (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {/* Cumulative Score Worm */}
+                <section
+                  className="rounded-2xl border p-5"
+                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+                >
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-sm font-bold uppercase tracking-wider">
+                      Run Progression Worm
+                    </h2>
+                    <div className="flex items-center gap-3 text-[11px]">
+                      <span className="flex items-center gap-1">
+                        <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
+                        1st Inn
+                      </span>
+                      {inn2Overs.length > 0 && (
+                        <span className="flex items-center gap-1">
+                          <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--gold)" }} />
+                          2nd Inn
                         </span>
-                        <div className="flex h-20 w-full items-end">
-                          <div
-                            className="w-full rounded-t-md"
-                            style={{
-                              height: `${pct}%`,
-                              backgroundColor: ov.wickets > 0 ? "var(--gold)" : "var(--accent)",
-                            }}
-                          />
+                      )}
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 600 150" className="w-full h-36">
+                    <line x1="20" y1="130" x2="580" y2="130" stroke="var(--border)" strokeWidth="1" />
+                    <line x1="20" y1="20" x2="20" y2="130" stroke="var(--border)" strokeWidth="1" />
+                    {inn1Overs.length > 0 && (
+                      <polyline
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="2.5"
+                        points={`20,130 ${toWormPoints(inn1Overs)}`}
+                      />
+                    )}
+                    {inn2Overs.length > 0 && (
+                      <polyline
+                        fill="none"
+                        stroke="var(--gold)"
+                        strokeWidth="2.5"
+                        points={`20,130 ${toWormPoints(inn2Overs)}`}
+                      />
+                    )}
+                  </svg>
+                </section>
+
+                {/* Over-by-Over Runs & Momentum */}
+                <section
+                  className="rounded-2xl border p-5"
+                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+                >
+                  <h2 className="mb-3 text-sm font-bold uppercase tracking-wider">
+                    Over-by-Over Runs &amp; Momentum
+                  </h2>
+                  <div className="flex items-end gap-1.5 overflow-x-auto pb-2" style={{ minHeight: 136 }}>
+                    {inn.overSummaries.map((ov) => {
+                      const pct = Math.max(10, Math.round((ov.runs / maxOverRuns) * 100));
+                      return (
+                        <div key={ov.over} className="flex min-w-[26px] flex-1 flex-col items-center gap-1">
+                          <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>
+                            {ov.runs}
+                          </span>
+                          <div className="flex h-24 w-full items-end">
+                            <div
+                              className="w-full rounded-t-md"
+                              style={{
+                                height: `${pct}%`,
+                                backgroundColor:
+                                  ov.wickets > 0
+                                    ? "#dc2626"
+                                    : ov.momentumScore > 3
+                                      ? "var(--accent)"
+                                      : "var(--gold)",
+                              }}
+                              title={`Over ${ov.over}: ${ov.runs} runs, ${ov.wickets} wkt(s), momentum ${ov.momentumScore}`}
+                            />
+                          </div>
+                          <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>
+                            {ov.over}
+                          </span>
                         </div>
-                        <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>
-                          {ov.over}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
             )}
 
             {/* Live Batting & Bowling Scorecards */}

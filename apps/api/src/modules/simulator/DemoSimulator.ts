@@ -28,12 +28,13 @@ export class DemoSimulator {
     await this.loadNextDemoMatch();
   }
 
-  private async loadNextDemoMatch(): Promise<void> {
+  private async loadNextDemoMatch(competitionKey?: string): Promise<void> {
     const candidates = await prisma.match.findMany({
       where: {
         isDemo: false,
         format: "T20",
         isComplete: true,
+        ...(competitionKey ? { competition: { key: competitionKey } } : {}),
       },
       orderBy: { startDate: "desc" },
       take: 15,
@@ -236,10 +237,10 @@ export class DemoSimulator {
     }
   }
 
-  async reset(): Promise<void> {
+  async reset(competitionKey?: string): Promise<void> {
     const wasRunning = this.running;
     this.pause();
-    await this.loadNextDemoMatch();
+    await this.loadNextDemoMatch(competitionKey);
     if (this.demoMatchId && this.state) {
       realtimeHub.publish(this.demoMatchId, {
         type: "SIMULATOR_RESET",

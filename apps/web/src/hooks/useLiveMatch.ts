@@ -64,6 +64,9 @@ export interface LiveMatchState {
     wickets: number;
     legalBalls: number;
     oversText: string;
+    dotBalls: number;
+    foursCount: number;
+    sixesCount: number;
     extras: { total: number; wides: number; noballs: number; byes: number; legbyes: number };
     batters: Record<string, LiveBatter>;
     battingOrder: string[];
@@ -82,6 +85,7 @@ export interface LiveMatchState {
       wickets: number;
       cumulativeRuns: number;
       runRate: number;
+      momentumScore: number;
     }>;
   }>;
   strikerId: string;

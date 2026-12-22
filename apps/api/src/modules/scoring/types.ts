@@ -72,6 +72,7 @@ export interface OverSummaryItem {
   wickets: number;
   cumulativeRuns: number;
   runRate: number;
+  momentumScore: number;
 }
 
 export interface FallOfWicketItem {
@@ -103,6 +104,9 @@ export interface InningsState {
   currentOverRuns: number;
   currentOverLegalBalls: number;
   currentOverBowlerId: string | null;
+  dotBalls: number;
+  foursCount: number;
+  sixesCount: number;
   batters: Record<string, LiveBatterLine>;
   battingOrder: string[];
   bowlers: Record<string, LiveBowlerLine>;

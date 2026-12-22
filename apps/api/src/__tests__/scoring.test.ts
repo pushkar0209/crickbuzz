@@ -99,6 +99,8 @@ describe("Cricket Scoring Engine", () => {
     expect(res.overCompleted).toBe(true);
     expect(state.innings[0].oversText).toBe("1.0");
     expect(state.innings[0].wickets).toBe(1);
+    expect(state.innings[0].dotBalls).toBe(5);
+    expect(state.innings[0].overSummaries[0].momentumScore).toBeLessThan(0);
     expect(state.innings[0].bowlers["b1"].wickets).toBe(0);
     expect(state.partnership.runs).toBe(0);
   });
