@@ -477,4 +477,58 @@ router.get("/dataset/quality", async (_req, res, next) => {
   }
 });
 
+router.get("/stats/historical", async (req, res, next) => {
+  try {
+    const format = (typeof req.query.format === "string" ? req.query.format.toUpperCase() : "T20") as
+      | "T20"
+      | "ODI"
+      | "TEST";
+
+    const [topRunScorers, topWicketTakers, bestStrikeRates, bestEconomies, teamRankings] =
+      await Promise.all([
+        prisma.playerStat.findMany({
+          where: { format, runs: { gt: 0 } },
+          orderBy: { runs: "desc" },
+          take: 15,
+          include: { player: { select: { id: true, name: true } } },
+        }),
+        prisma.playerStat.findMany({
+          where: { format, wickets: { gt: 0 } },
+          orderBy: { wickets: "desc" },
+          take: 15,
+          include: { player: { select: { id: true, name: true } } },
+        }),
+        prisma.playerStat.findMany({
+          where: { format, ballsFaced: { gte: 50 }, strikeRate: { not: null } },
+          orderBy: { strikeRate: "desc" },
+          take: 15,
+          include: { player: { select: { id: true, name: true } } },
+        }),
+        prisma.playerStat.findMany({
+          where: { format, ballsBowled: { gte: 60 }, economyRate: { not: null } },
+          orderBy: { economyRate: "asc" },
+          take: 15,
+          include: { player: { select: { id: true, name: true } } },
+        }),
+        prisma.teamStat.findMany({
+          where: { format, matches: { gt: 0 } },
+          orderBy: [{ winPct: "desc" }, { wins: "desc" }],
+          take: 20,
+          include: { team: { select: { id: true, name: true, shortName: true } } },
+        }),
+      ]);
+
+    res.json({
+      format,
+      topRunScorers,
+      topWicketTakers,
+      bestStrikeRates,
+      bestEconomies,
+      teamRankings,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

@@ -4,7 +4,7 @@ import type { ScoringMatchState } from "../modules/scoring/types.js";
 import { logger } from "../config/logger.js";
 
 export interface WsMatchEvent {
-  type: "BALL_EVENT" | "INNINGS_BREAK" | "MATCH_COMPLETE" | "SIMULATOR_RESET";
+  type: "BALL_EVENT" | "INNINGS_BREAK" | "MATCH_COMPLETE" | "SIMULATOR_RESET" | "CHAT_MESSAGE";
   matchId: string;
   sequenceNo: number;
   timestamp: string;

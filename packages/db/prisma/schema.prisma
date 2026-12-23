@@ -38,27 +38,54 @@ enum ImportStatus {
   PARTIAL
 }
 
+enum PredictionType {
+  MATCH_WINNER
+  NEXT_OVER_RUNS
+  NEXT_OVER_WICKET
+}
+
+enum PredictionStatus {
+  PENDING
+  WON
+  LOST
+  VOID
+}
+
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  username     String   @unique
-  passwordHash String
-  displayName  String
-  role         UserRole @default(FAN)
-  avatarUrl    String?
-  bio          String?
-  reputation   Int      @default(0)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  username           String   @unique
+  passwordHash       String
+  displayName        String
+  role               UserRole @default(FAN)
+  avatarUrl          String?
+  bio                String?
+  reputation         Int      @default(0)
+  fanPoints          Int      @default(0)
+  predictionStreak   Int      @default(0)
+  bestStreak         Int      @default(0)
+  correctPredictions Int      @default(0)
+  totalPredictions   Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   preferences   UserPreference?
   refreshTokens RefreshToken[]
   auditLogs     AuditLog[]
   analytics     AnalyticsEvent[]
+  predictions   Prediction[]
+  achievements  UserAchievement[]
+  chatMessages  ChatMessage[]
+  chatReactions ChatReaction[]
+  pollVotes     PollVote[]
+  reports       MessageReport[]
+  followers     UserFollow[]      @relation("Following")
+  following     UserFollow[]      @relation("Follower")
 
   @@index([email])
   @@index([username])
+  @@index([fanPoints])
 }
 
 model RefreshToken {
@@ -508,4 +535,128 @@ model TeamStat {
 
   @@unique([teamId, format])
   @@index([format, wins])
+}
+
+
+model Prediction {
+  id             String           @id @default(cuid())
+  userId         String
+  matchId        String
+  type           PredictionType
+  targetOver     Int              @default(0)
+  predictedValue String
+  pointsAwarded  Int              @default(0)
+  status         PredictionStatus @default(PENDING)
+  createdAt      DateTime         @default(now())
+  settledAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, type, targetOver])
+  @@index([matchId, status])
+  @@index([userId, createdAt])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String
+  icon        String
+  pointsBonus Int      @default(25)
+  createdAt   DateTime @default(now())
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  userId    String
+  content   String
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions ChatReaction[]
+  reports   MessageReport[]
+
+  @@index([matchId, createdAt])
+}
+
+model ChatReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model MessageReport {
+  id         String   @id @default(cuid())
+  messageId  String
+  reporterId String
+  reason     String
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  message  ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter User        @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, reporterId])
+}
+
+model MatchPoll {
+  id        String   @id @default(cuid())
+  matchId   String
+  question  String
+  options   String[]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  votes PollVote[]
+
+  @@index([matchId])
+}
+
+model PollVote {
+  id          String   @id @default(cuid())
+  pollId      String
+  userId      String
+  optionIndex Int
+  createdAt   DateTime @default(now())
+
+  poll MatchPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
 }

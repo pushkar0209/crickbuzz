@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLiveMatch } from "@/hooks/useLiveMatch";
 import { apiFetch } from "@/lib/api";
+import { LiveFanEngagement } from "@/components/LiveFanEngagement";
 
 interface SimulatorStatus {
   running: boolean;
@@ -515,6 +516,9 @@ export default function LiveMatchCentrePage() {
                 </section>
               </div>
             )}
+
+            {/* Live Fan Predictions, Polls & Chat */}
+            <LiveFanEngagement match={state} />
 
             {/* Live Batting & Bowling Scorecards */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

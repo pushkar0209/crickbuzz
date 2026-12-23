@@ -10,6 +10,8 @@ import cricketRoutes from "./routes/cricket.js";
 import preferencesRoutes from "./routes/preferences.js";
 import personalizedRoutes from "./routes/personalized.js";
 import liveRoutes from "./routes/live.js";
+import arenaRoutes from "./routes/arena.js";
+import socialRoutes from "./routes/social.js";
 
 export function createApp() {
   const app = express();
@@ -36,6 +38,8 @@ export function createApp() {
   app.use("/api/v1/auth", authRoutes);
   app.use("/api/v1/preferences", preferencesRoutes);
   app.use("/api/v1/personalized", personalizedRoutes);
+  app.use("/api/v1/arena", arenaRoutes);
+  app.use("/api/v1/social", socialRoutes);
   app.use("/api/v1", liveRoutes);
   app.use("/api/v1", cricketRoutes);
 

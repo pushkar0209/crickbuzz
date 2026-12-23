@@ -15,3 +15,10 @@
 - Upgraded `/ws` (`apps/api/src/ws/hub.ts`) with room subscriptions and monotonic `lastSequenceNo` sequence replay (`REPLAY_COMPLETE`).
 - Built Next.js Live Match Centre (`/live`), `useLiveMatch` WebSocket hook with auto-reconnect/replay, non-blocking boundary/wicket celebrations, and Home Dashboard live scoreboard banner.
 - Verified 14/14 tests (`scoring.test.ts`, `ws.test.ts`, `api.test.ts`), `tsc --noEmit`, and `next build` (11/11 routes).
+
+## 2026-12-23 — Krikbuzz Arena Predictions, Leaderboard, Fan Chat, Polls & Historical Stats
+- Extended Prisma schema (`packages/db/prisma/schema.prisma`) with `Prediction`, `Achievement`, `UserAchievement`, `ChatMessage`, `ChatReaction`, `MessageReport`, `MatchPoll`, `PollVote`, `UserFollow`, and user `fanPoints`/`predictionStreak` fields.
+- Built Arena service (`apps/api/src/modules/arena/arenaService.ts`) & routes (`/api/v1/arena/*`) with duplicate prediction prevention, automatic over & match-winner settlement hooked into `DemoSimulator`, global leaderboard, and 6 activity-awarded achievements.
+- Built Fan Social routes (`/api/v1/social/*`) for match chat with `/ws` broadcast, emoji reactions, moderation reports, live match polls, and user following.
+- Added `/api/v1/stats/historical` endpoint and built `/arena`, `/stats`, and `LiveFanEngagement` inside `/live`.
+- Verified 18/18 tests (`scoring.test.ts`, `ws.test.ts`, `day3.test.ts`, `api.test.ts`), `tsc --noEmit`, and `next build` (13/13 routes).

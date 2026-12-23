@@ -7,6 +7,10 @@ import {
   createInitialInnings,
 } from "../scoring/engine.js";
 import type { BallInput, ScoringMatchState } from "../scoring/types.js";
+import {
+  settleMatchWinnerPredictions,
+  settleOverPredictions,
+} from "../arena/arenaService.js";
 
 interface QueuedDelivery {
   inningsNumber: number;
@@ -319,6 +323,25 @@ export class DemoSimulator {
 
     if (this.state.sequenceNo % 6 === 0 || result.matchCompleted) {
       await this.syncDemoInningsToDb();
+    }
+
+    if (result.overCompleted) {
+      const activeInn = this.state.innings[this.state.currentInningsIndex];
+      const latestOver = activeInn?.overSummaries[activeInn.overSummaries.length - 1];
+      if (latestOver) {
+        await settleOverPredictions(
+          this.demoMatchId,
+          latestOver.over,
+          latestOver.runs,
+          latestOver.wickets
+        ).catch((err) => logger.warn({ err }, "Over prediction settlement failed"));
+      }
+    }
+
+    if (result.matchCompleted) {
+      await settleMatchWinnerPredictions(this.demoMatchId, this.state.winnerTeamId).catch((err) =>
+        logger.warn({ err }, "Match winner prediction settlement failed")
+      );
     }
 
     return this.state;
